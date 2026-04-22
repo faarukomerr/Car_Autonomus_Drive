@@ -1,0 +1,10 @@
+# Town05 — Suburban/highway environment with multi-lane roads
+simulation:
+  map: "Town05"
+  num_npcs: 50
+  num_walkers: 15
+  weather: "CloudyNoon"
+
+features:
+  autopilot:
+    max_speed: 120          # Highway speeds

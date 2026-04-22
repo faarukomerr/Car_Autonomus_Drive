@@ -1,0 +1,6 @@
+# Town03 — Urban environment with junctions, roundabouts, and tunnels
+simulation:
+  map: "Town03"
+  num_npcs: 40
+  num_walkers: 30
+  weather: "ClearNoon"

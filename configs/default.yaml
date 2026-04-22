@@ -1,0 +1,88 @@
+# ──────────────────────────────────────────────────────────────
+#  Antigravity ADAS — Default Configuration
+# ──────────────────────────────────────────────────────────────
+
+simulation:
+  host: "localhost"
+  port: 2000
+  timeout: 10.0
+  sync_mode: true
+  tick_rate: 20            # Hz — target cycle frequency
+  map: "Town03"
+  weather: "ClearNoon"
+  num_npcs: 30
+  num_walkers: 20
+
+sensors:
+  front_camera:
+    type: "rgb"
+    width: 1280
+    height: 720
+    fov: 110
+    position: [1.5, 0.0, 2.4]   # x, y, z relative to vehicle
+    rotation: [0.0, 0.0, 0.0]   # pitch, yaw, roll
+  lidar:
+    type: "lidar"
+    channels: 32
+    range: 50.0
+    points_per_second: 100000
+    rotation_frequency: 20
+    position: [0.0, 0.0, 2.5]
+  radar:
+    type: "radar"
+    range: 100.0
+    horizontal_fov: 30
+    vertical_fov: 10
+    position: [2.0, 0.0, 1.0]
+
+perception:
+  lane_detection:
+    canny_low: 50
+    canny_high: 150
+    hough_threshold: 50
+    roi_top_ratio: 0.6
+  object_detection:
+    model: "yolov8n.pt"
+    confidence_threshold: 0.5
+    nms_iou: 0.45
+    device: "cuda"           # or "cpu"
+  sign_recognition:
+    model: "mobilenetv2_gtsrb.pth"
+    input_size: 48
+    num_classes: 43
+  tracking:
+    max_age: 30
+    min_hits: 3
+
+planning:
+  fsm_default_state: "LANE_FOLLOW"
+  replan_interval: 0.5     # seconds
+  safety_margin: 2.0       # meters ahead
+  emergency_brake_ttc: 1.5 # time-to-collision threshold
+
+control:
+  longitudinal:
+    kp: 1.0
+    ki: 0.1
+    kd: 0.05
+    max_throttle: 0.75
+    max_brake: 0.3
+  lateral:
+    controller: "stanley"
+    k_stanley: 0.5
+    k_soft: 1.0
+
+features:
+  autopilot:
+    enabled: true
+    max_speed: 90           # km/h
+  traffic_jam_assist:
+    enabled: true
+    max_speed: 60           # km/h
+    min_gap: 3.0            # meters
+    stop_threshold: 0.5     # m/s — below this, consider stopped
+
+logging:
+  level: "INFO"
+  format: "json"
+  file: "logs/antigravity.log"

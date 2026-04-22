@@ -1,0 +1,469 @@
+/* ─── Antigravity Dashboard — Design System ──────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    /* Palette */
+    --bg-primary:    #0a0e17;
+    --bg-secondary:  #111827;
+    --bg-card:       #1a2035;
+    --bg-card-hover: #1e2642;
+    --bg-glass:      rgba(26, 32, 53, 0.75);
+
+    --text-primary:  #e2e8f0;
+    --text-secondary:#94a3b8;
+    --text-muted:    #64748b;
+
+    --accent:        #06d6a0;
+    --accent-dim:    rgba(6, 214, 160, 0.15);
+    --danger:        #ef4444;
+    --danger-dim:    rgba(239, 68, 68, 0.15);
+    --warning:       #f59e0b;
+    --warning-dim:   rgba(245, 158, 11, 0.15);
+    --info:          #3b82f6;
+    --info-dim:      rgba(59, 130, 246, 0.15);
+
+    --border:        rgba(148, 163, 184, 0.1);
+    --border-accent: rgba(6, 214, 160, 0.3);
+    --shadow:        0 4px 24px rgba(0, 0, 0, 0.4);
+    --shadow-glow:   0 0 20px rgba(6, 214, 160, 0.15);
+
+    --radius:        12px;
+    --radius-sm:     8px;
+    --font-sans:     'Inter', system-ui, sans-serif;
+    --font-mono:     'JetBrains Mono', 'Fira Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ─── Header ──────────────────────────────────────────────────────────────── */
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-brand h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+}
+
+.header-brand .badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--accent-dim);
+    color: var(--accent);
+}
+
+.header-status {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.status-dot.disconnected {
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.header-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+/* ─── Layout ──────────────────────────────────────────────────────────────── */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: auto auto;
+    gap: 20px;
+    padding: 20px 28px;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* ─── Cards ───────────────────────────────────────────────────────────────── */
+
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+    border-color: var(--border-accent);
+    box-shadow: var(--shadow-glow);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.card-header h2 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-secondary);
+}
+
+.card-header .tag {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--info-dim);
+    color: var(--info);
+}
+
+.card-body {
+    padding: 18px;
+}
+
+/* ─── Camera Feed ─────────────────────────────────────────────────────────── */
+
+.camera-card {
+    grid-column: 1;
+    grid-row: 1 / 3;
+}
+
+.camera-feed {
+    position: relative;
+    background: #000;
+    border-radius: 0 0 var(--radius) var(--radius);
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+}
+
+.camera-feed img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.camera-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 8px;
+}
+
+.camera-overlay .pill {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(6px);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.camera-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* ─── Gauges ──────────────────────────────────────────────────────────────── */
+
+.gauges-card {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.gauge-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.gauge {
+    text-align: center;
+    padding: 16px 12px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+}
+
+.gauge:hover {
+    background: var(--bg-card-hover);
+}
+
+.gauge-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.gauge-unit {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.gauge-label {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    font-weight: 500;
+}
+
+.gauge-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+}
+
+.gauge-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    background: var(--accent);
+}
+
+.gauge-bar-fill.danger { background: var(--danger); }
+.gauge-bar-fill.warning { background: var(--warning); }
+
+/* ─── Detections Panel ────────────────────────────────────────────────────── */
+
+.detections-card {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.detection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.detection-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+
+.detection-row .icon {
+    font-size: 1.3rem;
+    width: 32px;
+}
+
+.detection-row .label {
+    flex: 1;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.detection-row .count {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.1rem;
+    min-width: 30px;
+    text-align: right;
+}
+
+/* ─── State Banner ────────────────────────────────────────────────────────── */
+
+.state-banner {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+}
+
+.state-chip {
+    text-align: center;
+    padding: 14px 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: all 0.3s;
+}
+
+.state-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: 0 0 12px rgba(6, 214, 160, 0.1);
+}
+
+.state-chip .state-icon {
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+}
+
+.state-chip .state-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.state-chip.active .state-label {
+    color: var(--accent);
+}
+
+/* ─── Info Row ────────────────────────────────────────────────────────────── */
+
+.info-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.info-item .info-icon {
+    font-size: 1.2rem;
+    width: 32px;
+    text-align: center;
+}
+
+.info-item .info-content {
+    flex: 1;
+}
+
+.info-item .info-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.info-item .info-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+}
+
+/* ─── Event Log ───────────────────────────────────────────────────────────── */
+
+.event-log {
+    grid-column: 1 / -1;
+}
+
+.log-list {
+    max-height: 150px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.log-entry {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    display: flex;
+    gap: 10px;
+}
+
+.log-entry .log-time {
+    color: var(--text-muted);
+    min-width: 60px;
+}
+
+.log-entry .log-msg {}
+
+.log-entry.warn { color: var(--warning); }
+.log-entry.error { color: var(--danger); }
+
+/* ─── Scrollbar ───────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ─── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+    .camera-card { grid-row: auto; }
+    .gauges-card, .detections-card { grid-column: 1; grid-row: auto; }
+    .state-banner { grid-template-columns: repeat(2, 1fr); }
+    .info-row { grid-template-columns: 1fr; }
+}

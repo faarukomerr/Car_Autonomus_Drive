@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity — ADAS Dashboard</title>
+    <meta name="description" content="Real-time monitoring dashboard for the Antigravity ADAS system">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ─── Header ────────────────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-brand">
+        <h1>⚡ Antigravity</h1>
+        <span class="badge">ADAS Dashboard</span>
+    </div>
+    <div class="header-status">
+        <div id="statusDot" class="status-dot disconnected"></div>
+        <span class="header-meta" id="headerFps">-- FPS</span>
+        <span class="header-meta" id="headerTick">Tick: --</span>
+    </div>
+</header>
+
+<!-- ─── Dashboard Grid ────────────────────────────────────────────────── -->
+<main class="dashboard">
+
+    <!-- State Banner -->
+    <div class="state-banner">
+        <div class="state-chip" id="state-lane_follow">
+            <div class="state-icon">🛣️</div>
+            <div class="state-label">Lane Follow</div>
+        </div>
+        <div class="state-chip" id="state-traffic_jam">
+            <div class="state-icon">🚗</div>
+            <div class="state-label">Traffic Jam</div>
+        </div>
+        <div class="state-chip" id="state-stop">
+            <div class="state-icon">🛑</div>
+            <div class="state-label">Stop</div>
+        </div>
+        <div class="state-chip" id="state-emergency_brake">
+            <div class="state-icon">🚨</div>
+            <div class="state-label">Emergency</div>
+        </div>
+    </div>
+
+    <!-- Camera Feed -->
+    <div class="card camera-card">
+        <div class="card-header">
+            <h2>📷 Camera Feed</h2>
+            <span class="tag" id="cameraTag">Waiting...</span>
+        </div>
+        <div class="camera-feed">
+            <img id="cameraImg" alt="Camera Feed" style="display:none;">
+            <div class="camera-placeholder" id="cameraPlaceholder">
+                Waiting for camera stream...
+            </div>
+            <div class="camera-overlay">
+                <span class="pill" id="overlaySpeed">-- km/h</span>
+                <span class="pill" id="overlayRule">--</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gauges -->
+    <div class="card gauges-card">
+        <div class="card-header">
+            <h2>📊 Vehicle Telemetry</h2>
+            <span class="tag">Live</span>
+        </div>
+        <div class="card-body">
+            <div class="gauge-grid">
+                <!-- Speed -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeSpeed" style="color:var(--accent)">0</div>
+                    <div class="gauge-unit">km/h</div>
+                    <div class="gauge-label">Speed</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill" id="barSpeed" style="width:0%"></div></div>
+                </div>
+                <!-- Target Speed -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeTarget" style="color:var(--info)">0</div>
+                    <div class="gauge-unit">km/h</div>
+                    <div class="gauge-label">Target</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill" id="barTarget" style="width:0%;background:var(--info)"></div></div>
+                </div>
+                <!-- Throttle -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeThrottle" style="color:var(--accent)">0.0</div>
+                    <div class="gauge-unit">%</div>
+                    <div class="gauge-label">Throttle</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill" id="barThrottle" style="width:0%"></div></div>
+                </div>
+                <!-- Brake -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeBrake" style="color:var(--danger)">0.0</div>
+                    <div class="gauge-unit">%</div>
+                    <div class="gauge-label">Brake</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill danger" id="barBrake" style="width:0%"></div></div>
+                </div>
+                <!-- Steering -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeSteering" style="color:var(--warning)">0.000</div>
+                    <div class="gauge-unit">rad</div>
+                    <div class="gauge-label">Steering</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill warning" id="barSteering" style="width:50%"></div></div>
+                </div>
+                <!-- Lane Offset -->
+                <div class="gauge">
+                    <div class="gauge-value" id="gaugeOffset" style="color:var(--text-primary)">0.00</div>
+                    <div class="gauge-unit">m</div>
+                    <div class="gauge-label">Lane Offset</div>
+                    <div class="gauge-bar"><div class="gauge-bar-fill" id="barOffset" style="width:50%;background:var(--text-muted)"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detections -->
+    <div class="card detections-card">
+        <div class="card-header">
+            <h2>🎯 Detections</h2>
+            <span class="tag" id="detNearestTag">Nearest: --m</span>
+        </div>
+        <div class="card-body">
+            <div class="detection-list">
+                <div class="detection-row">
+                    <span class="icon">🚶</span>
+                    <span class="label">Pedestrians</span>
+                    <span class="count" id="detPed">0</span>
+                </div>
+                <div class="detection-row">
+                    <span class="icon">🚗</span>
+                    <span class="label">Vehicles</span>
+                    <span class="count" id="detVeh">0</span>
+                </div>
+                <div class="detection-row">
+                    <span class="icon">🪧</span>
+                    <span class="label">Signs</span>
+                    <span class="count" id="detSign">0</span>
+                </div>
+            </div>
+            <div style="margin-top:16px">
+                <div class="detection-row" style="border-color: var(--danger-dim)">
+                    <span class="icon">💥</span>
+                    <span class="label">Collisions</span>
+                    <span class="count" id="evtCollisions" style="color:var(--danger)">0</span>
+                </div>
+            </div>
+            <div style="margin-top:8px">
+                <div class="detection-row" style="border-color: var(--warning-dim)">
+                    <span class="icon">⚠️</span>
+                    <span class="label">Lane Invasions</span>
+                    <span class="count" id="evtLaneInv" style="color:var(--warning)">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Row -->
+    <div class="info-row">
+        <div class="info-item">
+            <span class="info-icon">🧠</span>
+            <div class="info-content">
+                <div class="info-label">Active Rule</div>
+                <div class="info-value" id="infoRule">--</div>
+            </div>
+        </div>
+        <div class="info-item">
+            <span class="info-icon">📍</span>
+            <div class="info-content">
+                <div class="info-label">Position</div>
+                <div class="info-value" id="infoPos">--, --</div>
+            </div>
+        </div>
+        <div class="info-item">
+            <span class="info-icon">⚡</span>
+            <div class="info-content">
+                <div class="info-label">Inference Time</div>
+                <div class="info-value" id="infoInference">-- ms</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="card event-log">
+        <div class="card-header">
+            <h2>📋 Decision Log</h2>
+            <span class="tag" id="logCount">0 entries</span>
+        </div>
+        <div class="card-body">
+            <div class="log-list" id="logList">
+                <div class="log-entry"><span class="log-time">--:--</span><span class="log-msg">Waiting for telemetry...</span></div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ─── JavaScript ────────────────────────────────────────────────────── -->
+<script>
+(function() {
+    'use strict';
+
+    // ── Elements ─────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+
+    const statusDot    = $('statusDot');
+    const headerFps    = $('headerFps');
+    const headerTick   = $('headerTick');
+    const cameraImg    = $('cameraImg');
+    const cameraTag    = $('cameraTag');
+    const placeholder  = $('cameraPlaceholder');
+    const overlaySpeed = $('overlaySpeed');
+    const overlayRule  = $('overlayRule');
+
+    const gaugeSpeed    = $('gaugeSpeed');
+    const gaugeTarget   = $('gaugeTarget');
+    const gaugeThrottle = $('gaugeThrottle');
+    const gaugeBrake    = $('gaugeBrake');
+    const gaugeSteering = $('gaugeSteering');
+    const gaugeOffset   = $('gaugeOffset');
+
+    const barSpeed    = $('barSpeed');
+    const barTarget   = $('barTarget');
+    const barThrottle = $('barThrottle');
+    const barBrake    = $('barBrake');
+    const barSteering = $('barSteering');
+    const barOffset   = $('barOffset');
+
+    const detPed  = $('detPed');
+    const detVeh  = $('detVeh');
+    const detSign = $('detSign');
+    const detNearestTag = $('detNearestTag');
+
+    const evtCollisions = $('evtCollisions');
+    const evtLaneInv    = $('evtLaneInv');
+
+    const infoRule      = $('infoRule');
+    const infoPos       = $('infoPos');
+    const infoInference = $('infoInference');
+
+    const logList  = $('logList');
+    const logCount = $('logCount');
+
+    // ── State ────────────────────────────────────────────────────────
+    const stateChips = {
+        'LANE_FOLLOW':     $('state-lane_follow'),
+        'TRAFFIC_JAM':     $('state-traffic_jam'),
+        'STOP':            $('state-stop'),
+        'EMERGENCY_BRAKE': $('state-emergency_brake'),
+    };
+
+    let logEntries = 0;
+    const MAX_LOG = 50;
+
+    // ── WebSocket: Telemetry ─────────────────────────────────────────
+    let telemetryWs = null;
+    let reconnectTimer = null;
+
+    function connectTelemetry() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        telemetryWs = new WebSocket(`${proto}//${location.host}/ws/telemetry`);
+
+        telemetryWs.onopen = () => {
+            statusDot.classList.remove('disconnected');
+            console.log('[WS] Telemetry connected');
+        };
+
+        telemetryWs.onclose = () => {
+            statusDot.classList.add('disconnected');
+            console.log('[WS] Telemetry disconnected, reconnecting...');
+            reconnectTimer = setTimeout(connectTelemetry, 2000);
+        };
+
+        telemetryWs.onerror = () => {
+            telemetryWs.close();
+        };
+
+        telemetryWs.onmessage = (event) => {
+            const d = JSON.parse(event.data);
+            updateDashboard(d);
+        };
+    }
+
+    function updateDashboard(d) {
+        // Header
+        headerFps.textContent = `${d.performance.fps} FPS`;
+        headerTick.textContent = `Tick: ${d.tick}`;
+
+        // Gauges
+        gaugeSpeed.textContent = d.speed_kmh.toFixed(0);
+        gaugeTarget.textContent = d.target_speed_kmh.toFixed(0);
+        gaugeThrottle.textContent = (d.throttle * 100).toFixed(0);
+        gaugeBrake.textContent = (d.brake * 100).toFixed(0);
+        gaugeSteering.textContent = d.steering.toFixed(3);
+        gaugeOffset.textContent = d.lane.offset.toFixed(2);
+
+        // Gauge bars
+        barSpeed.style.width = `${Math.min(100, d.speed_kmh / 120 * 100)}%`;
+        barTarget.style.width = `${Math.min(100, d.target_speed_kmh / 120 * 100)}%`;
+        barThrottle.style.width = `${d.throttle * 100}%`;
+        barBrake.style.width = `${d.brake * 100}%`;
+        barSteering.style.width = `${50 + d.steering * 50}%`;
+        barOffset.style.width = `${50 + d.lane.offset * 25}%`;
+
+        // Speed gauge color based on target
+        if (d.speed_kmh > d.target_speed_kmh + 5) {
+            barSpeed.className = 'gauge-bar-fill danger';
+        } else if (d.speed_kmh > d.target_speed_kmh) {
+            barSpeed.className = 'gauge-bar-fill warning';
+        } else {
+            barSpeed.className = 'gauge-bar-fill';
+        }
+
+        // Overlay
+        overlaySpeed.textContent = `${d.speed_kmh.toFixed(0)} km/h`;
+        overlayRule.textContent = d.active_rule;
+
+        // Driving state chips
+        Object.keys(stateChips).forEach(key => {
+            stateChips[key].classList.toggle('active', key === d.driving_state);
+        });
+
+        // Detections
+        detPed.textContent = d.detections.pedestrians;
+        detVeh.textContent = d.detections.vehicles;
+        detSign.textContent = d.detections.signs;
+        detNearestTag.textContent = `Nearest: ${d.detections.nearest_m}m`;
+
+        if (d.detections.pedestrians > 0) {
+            detPed.style.color = 'var(--danger)';
+        } else {
+            detPed.style.color = 'var(--text-primary)';
+        }
+
+        // Events
+        evtCollisions.textContent = d.events.collisions;
+        evtLaneInv.textContent = d.events.lane_invasions;
+
+        // Info row
+        infoRule.textContent = d.active_rule;
+        infoPos.textContent = `${d.position.x}, ${d.position.y}`;
+        infoInference.textContent = `${d.performance.inference_ms} ms`;
+
+        // Log
+        if (d.tick % 10 === 0) {
+            addLogEntry(d);
+        }
+    }
+
+    function addLogEntry(d) {
+        logEntries++;
+        const entry = document.createElement('div');
+        let cls = 'log-entry';
+        if (d.driving_state === 'EMERGENCY_BRAKE') cls += ' error';
+        else if (d.driving_state === 'STOP') cls += ' warn';
+
+        const ts = new Date().toLocaleTimeString('en-US', { hour12: false });
+        entry.className = cls;
+        entry.innerHTML = `<span class="log-time">${ts}</span><span class="log-msg">[${d.driving_state}] ${d.active_rule} — ${d.decision_reason || 'nominal'} | ${d.speed_kmh.toFixed(0)} km/h</span>`;
+
+        logList.prepend(entry);
+        while (logList.children.length > MAX_LOG) {
+            logList.removeChild(logList.lastChild);
+        }
+        logCount.textContent = `${Math.min(logEntries, MAX_LOG)} entries`;
+    }
+
+    // ── WebSocket: Camera ────────────────────────────────────────────
+    let cameraWs = null;
+
+    function connectCamera() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        cameraWs = new WebSocket(`${proto}//${location.host}/ws/camera`);
+
+        cameraWs.onopen = () => {
+            cameraTag.textContent = 'Streaming';
+            cameraTag.style.background = 'var(--accent-dim)';
+            cameraTag.style.color = 'var(--accent)';
+        };
+
+        cameraWs.onclose = () => {
+            cameraTag.textContent = 'Disconnected';
+            cameraTag.style.background = 'var(--danger-dim)';
+            cameraTag.style.color = 'var(--danger)';
+            setTimeout(connectCamera, 2000);
+        };
+
+        cameraWs.onerror = () => { cameraWs.close(); };
+
+        cameraWs.onmessage = (event) => {
+            cameraImg.src = 'data:image/jpeg;base64,' + event.data;
+            cameraImg.style.display = 'block';
+            placeholder.style.display = 'none';
+        };
+    }
+
+    // ── Init ─────────────────────────────────────────────────────────
+    connectTelemetry();
+    connectCamera();
+
+})();
+</script>
+
+</body>
+</html>

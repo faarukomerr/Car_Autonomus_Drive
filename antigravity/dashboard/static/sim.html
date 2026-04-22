@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity OS — Digital Cockpit</title>
+    <meta name="description" content="AI-Powered ADAS Digital Cockpit Simulation — Antigravity OS">
+
+    <!-- ES Module Shims for import maps -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <!-- Premium Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ═══════════════════════════════════════════════════════════════
+           DESIGN SYSTEM — ANTIGRAVITY OS
+        ═══════════════════════════════════════════════════════════════ */
+        :root {
+            --bg:           #020408;
+            --surface:      rgba(8, 12, 20, 0.85);
+            --surface-2:    rgba(14, 20, 35, 0.9);
+            --border:       rgba(255, 255, 255, 0.06);
+            --border-glow:  rgba(0, 210, 255, 0.3);
+
+            --cyan:         #00d2ff;
+            --cyan-dim:     rgba(0, 210, 255, 0.12);
+            --cyan-glow:    rgba(0, 210, 255, 0.4);
+            --red:          #ff3355;
+            --red-dim:      rgba(255, 51, 85, 0.12);
+            --red-glow:     rgba(255, 51, 85, 0.4);
+            --yellow:       #ffcc00;
+            --yellow-dim:   rgba(255, 204, 0, 0.12);
+            --green:        #00e599;
+            --green-dim:    rgba(0, 229, 153, 0.12);
+
+            --text:         #f0f4ff;
+            --text-2:       #8899bb;
+            --text-3:       #445577;
+
+            --font:         'Outfit', sans-serif;
+            --mono:         'JetBrains Mono', monospace;
+
+            --r:            16px;
+            --r-sm:         10px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            background: var(--bg);
+            font-family: var(--font);
+            color: var(--text);
+            user-select: none;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           3D CANVAS
+        ═══════════════════════════════════════════════════════════════ */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           UI LAYER
+        ═══════════════════════════════════════════════════════════════ */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           TOP STATUS BAR
+        ═══════════════════════════════════════════════════════════════ */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 32px;
+            background: linear-gradient(180deg, rgba(2,4,8,0.9) 0%, transparent 100%);
+        }
+
+        .brand {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .brand-name {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #fff 0%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-sub {
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: var(--text-2);
+            text-transform: uppercase;
+            -webkit-text-fill-color: var(--text-2);
+        }
+
+        .status-cluster {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .time-display {
+            font-family: var(--mono);
+            font-size: 0.8rem;
+            color: var(--text-2);
+        }
+
+        .conn-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            border: 1px solid;
+            transition: all 0.4s ease;
+        }
+
+        .conn-badge.connected {
+            background: var(--green-dim);
+            border-color: rgba(0, 229, 153, 0.3);
+            color: var(--green);
+        }
+
+        .conn-badge.disconnected {
+            background: var(--red-dim);
+            border-color: rgba(255, 51, 85, 0.3);
+            color: var(--red);
+        }
+
+        .conn-badge.connecting {
+            background: var(--yellow-dim);
+            border-color: rgba(255, 204, 0, 0.3);
+            color: var(--yellow);
+        }
+
+        .conn-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* Info Ticker */
+        .info-ticker {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            font-size: 0.7rem;
+            font-family: var(--mono);
+            color: var(--text-2);
+        }
+
+        .ticker-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ticker-item .label {
+            color: var(--text-3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ticker-item .value {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           CENTER AD/AS ALERT BANNER
+        ═══════════════════════════════════════════════════════════════ */
+        .alert-banner-wrap {
+            flex: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 12px;
+            pointer-events: none;
+        }
+
+        .alert-banner {
+            padding: 10px 28px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: 1px solid;
+            backdrop-filter: blur(10px);
+            transform: translateY(-20px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .alert-banner.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .alert-banner.info    { background: var(--cyan-dim); border-color: var(--border-glow); color: var(--cyan); }
+        .alert-banner.warning { background: var(--yellow-dim); border-color: rgba(255,204,0,0.3); color: var(--yellow); }
+        .alert-banner.danger  { background: var(--red-dim); border-color: rgba(255,51,85,0.3); color: var(--red); animation: flashRed 0.5s ease infinite; }
+
+        @keyframes flashRed { 0%, 100% { box-shadow: 0 0 0 rgba(255,51,85,0); } 50% { box-shadow: 0 0 25px rgba(255,51,85,0.5); } }
+
+        /* ═══════════════════════════════════════════════════════════════
+           COCKPIT CONTAINER (BOTTOM)
+        ═══════════════════════════════════════════════════════════════ */
+        .cockpit {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 0 40px 28px 40px;
+            gap: 30px;
+            background: linear-gradient(0deg, rgba(2, 4, 8, 0.98) 0%, rgba(2, 4, 8, 0.85) 60%, transparent 100%);
+            pointer-events: auto;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           SPEEDOMETER DIALS
+        ═══════════════════════════════════════════════════════════════ */
+        .dial-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .dial-wrap {
+            position: relative;
+            width: 220px;
+            height: 220px;
+        }
+
+        .dial-bg {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, rgba(30,40,60,0.8), rgba(5,8,15,0.95));
+            border: 1px solid var(--border);
+            box-shadow:
+                inset 0 0 40px rgba(0,0,0,0.8),
+                0 0 0 1px rgba(255,255,255,0.04),
+                0 8px 40px rgba(0,0,0,0.6);
+        }
+
+        .dial-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-220deg);
+        }
+
+        .dial-track {
+            fill: none;
+            stroke: rgba(255,255,255,0.04);
+            stroke-width: 10;
+            stroke-linecap: round;
+        }
+
+        .dial-arc {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 678;
+            stroke-dashoffset: 678;
+            transition: stroke-dashoffset 0.12s linear, stroke 0.4s ease;
+        }
+
+        .dial-inner {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dial-number {
+            font-size: 3.8rem;
+            font-weight: 200;
+            line-height: 1;
+            letter-spacing: -2px;
+            transition: color 0.3s;
+        }
+
+        .dial-unit {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: var(--text-2);
+            margin-top: 4px;
+        }
+
+        .dial-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            margin-top: 6px;
+        }
+
+        /* Sub info below dial */
+        .dial-sub {
+            display: flex;
+            gap: 20px;
+        }
+
+        .sub-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .sub-bar-wrap {
+            width: 60px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.06);
+            overflow: hidden;
+        }
+
+        .sub-bar {
+            height: 100%;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .sub-bar.throttle { background: linear-gradient(90deg, var(--cyan), #00aaff); }
+        .sub-bar.brake    { background: linear-gradient(90deg, var(--red), #ff6680); }
+        .sub-bar.steer    { background: linear-gradient(90deg, var(--yellow), #ffd966); }
+
+        .sub-label {
+            font-size: 0.6rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-3);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           CENTER ADAS PANEL
+        ═══════════════════════════════════════════════════════════════ */
+        .adas-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            min-width: 320px;
+        }
+
+        /* ADAS Radar viewport */
+        .adas-radar {
+            position: relative;
+            width: 280px;
+            height: 200px;
+            background: radial-gradient(ellipse 80% 90% at 50% 100%, rgba(0,210,255,0.04) 0%, transparent 70%);
+            border: 1px solid var(--border);
+            border-radius: 16px 16px 60% 60%;
+            overflow: hidden;
+        }
+
+        /* Perspective road in radar */
+        .radar-road {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Lane lines as pseudo-perspective */
+        .radar-lane {
+            position: absolute;
+            bottom: 0;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(0deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 100%);
+        }
+
+        .radar-lane.l1 { left: calc(50% - 55px); transform-origin: bottom center; transform: perspective(300px) rotateX(40deg); }
+        .radar-lane.l2 { left: calc(50% + 55px); transform-origin: bottom center; transform: perspective(300px) rotateX(40deg); }
+        .radar-lane.dash { width: 2px; height: 40%; bottom: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.3) 0px, rgba(255,255,255,0.3) 20px, transparent 20px, transparent 35px); }
+        .radar-lane.dash.c { left: 50%; }
+
+        /* Ego car in radar */
+        .radar-ego {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+        }
+
+        .radar-ego svg { display: block; }
+
+        /* Lead vehicle in radar */
+        .radar-lead {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 120px;
+            opacity: 0;
+            transition: bottom 0.15s ease-out, opacity 0.3s ease;
+            z-index: 4;
+        }
+
+        .radar-lead svg { display: block; }
+
+        /* Distance tag */
+        .radar-dist-tag {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--red);
+            background: rgba(255,51,85,0.12);
+            border: 1px solid rgba(255,51,85,0.2);
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: none;
+            z-index: 5;
+        }
+
+        /* Turn signals */
+        .turn-signals {
+            position: absolute;
+            top: 14px;
+            left: 0; right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 16px;
+        }
+
+        .ts-arrow {
+            width: 0; height: 0;
+            opacity: 0.1;
+            transition: opacity 0.1s, filter 0.1s;
+        }
+
+        .ts-arrow.left  { border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 20px solid var(--green); }
+        .ts-arrow.right { border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 20px solid var(--green); }
+        .ts-arrow.blink { opacity: 1; filter: drop-shadow(0 0 6px var(--green)); animation: tsBlink 0.45s steps(2) infinite; }
+        @keyframes tsBlink { to { opacity: 0.1; } }
+
+        /* Speed limit sign */
+        .speed-limit-sign {
+            position: absolute;
+            top: 12px;
+            right: 10px;
+            width: 44px; height: 44px;
+            background: #fff;
+            border: 4px solid var(--red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #000;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+        }
+
+        /* Ped warning */
+        .ped-warn {
+            position: absolute;
+            top: 12px;
+            left: 10px;
+            width: 44px; height: 44px;
+            background: var(--yellow);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: #000;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        /* ADAS state chips */
+        .adas-chips {
+            display: flex;
+            gap: 8px;
+        }
+
+        .adas-chip {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-3);
+            transition: all 0.3s;
+        }
+
+        .adas-chip.active {
+            background: var(--cyan-dim);
+            border-color: var(--border-glow);
+            color: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan-glow);
+        }
+
+        .adas-chip.active.warn {
+            background: var(--yellow-dim);
+            border-color: rgba(255,204,0,0.3);
+            color: var(--yellow);
+            box-shadow: 0 0 10px rgba(255,204,0,0.3);
+        }
+
+        .adas-chip.active.danger {
+            background: var(--red-dim);
+            border-color: rgba(255,51,85,0.3);
+            color: var(--red);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════
+           RIGHT INFO PANEL
+        ═══════════════════════════════════════════════════════════════ */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 220px;
+        }
+
+        .info-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: 14px 16px;
+            backdrop-filter: blur(20px);
+        }
+
+        .info-card-title {
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            margin-bottom: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-item { }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: var(--text-3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-family: var(--mono);
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-top: 2px;
+        }
+
+        .stat-value.cyan   { color: var(--cyan); }
+        .stat-value.red    { color: var(--red); }
+        .stat-value.green  { color: var(--green); }
+        .stat-value.yellow { color: var(--yellow); }
+
+        /* Event log */
+        .event-log {
+            max-height: 100px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 3px;
+        }
+
+        .event-log::-webkit-scrollbar { display: none; }
+
+        .log-entry {
+            font-family: var(--mono);
+            font-size: 0.6rem;
+            color: var(--text-3);
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            display: flex;
+            gap: 8px;
+        }
+
+        .log-entry .ts { color: var(--text-3); min-width: 48px; }
+        .log-entry .msg { color: var(--text-2); }
+        .log-entry.warn .msg  { color: var(--yellow); }
+        .log-entry.error .msg { color: var(--red); }
+        .log-entry.info .msg  { color: var(--cyan); }
+
+        /* ════════════════════════════════════════════════════════════════
+           ENGINE START OVERLAY
+        ════════════════════════════════════════════════════════════════ */
+        #start-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 4, 8, 0.92);
+            backdrop-filter: blur(32px);
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        #start-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .start-panel {
+            text-align: center;
+            max-width: 380px;
+        }
+
+        .start-logo-ring {
+            width: 120px; height: 120px;
+            margin: 0 auto 28px;
+            position: relative;
+        }
+
+        .start-logo-ring svg {
+            position: absolute;
+            inset: 0;
+            animation: spinRing 4s linear infinite;
+        }
+
+        @keyframes spinRing { to { transform: rotate(360deg); } }
+
+        .start-logo-icon {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        .start-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 0%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .start-sub {
+            font-size: 0.8rem;
+            color: var(--text-2);
+            letter-spacing: 1px;
+            margin-bottom: 36px;
+        }
+
+        .start-btn {
+            width: 100%;
+            background: transparent;
+            border: 1px solid rgba(255,51,85,0.5);
+            color: #fff;
+            padding: 16px 40px;
+            border-radius: 50px;
+            font-family: var(--font);
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+        .start-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255,51,85,0.15));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .start-btn:hover {
+            border-color: var(--red);
+            box-shadow: 0 0 30px rgba(255,51,85,0.3);
+        }
+
+        .start-btn:hover::before { opacity: 1; }
+        .start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Gear selector */
+        .gear-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            display: none;
+        }
+
+        .gear-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            color: var(--text-2);
+            padding: 12px 36px;
+            border-radius: 50px;
+            font-family: var(--font);
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .gear-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+
+        .gear-btn.drive {
+            background: var(--cyan-dim);
+            border-color: var(--border-glow);
+            color: var(--cyan);
+            box-shadow: 0 0 20px rgba(0,210,255,0.2);
+        }
+
+        .gear-btn.park {
+            background: var(--red-dim);
+            border-color: rgba(255,51,85,0.4);
+            color: var(--red);
+        }
+
+        /* ════════════════════════════════════════════════════════════════
+           DISCONNECTED OVERLAY
+        ════════════════════════════════════════════════════════════════ */
+        #offline-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(2,4,8,0.7);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: all 0.4s ease;
+        }
+
+        #offline-overlay.show {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .offline-msg {
+            font-size: 0.85rem;
+            color: var(--red);
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .offline-sub {
+            font-size: 0.7rem;
+            color: var(--text-2);
+            font-family: var(--mono);
+        }
+
+        .spinner {
+            width: 32px; height: 32px;
+            border: 2px solid rgba(255,51,85,0.2);
+            border-top-color: var(--red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <!-- ═══ 3D WORLD CANVAS ═══════════════════════════════════════════ -->
+    <div id="canvas-container"></div>
+
+    <!-- ═══ ENGINE START OVERLAY ════════════════════════════════════ -->
+    <div id="start-overlay">
+        <div class="start-panel">
+            <div class="start-logo-ring">
+                <svg viewBox="0 0 120 120" fill="none">
+                    <circle cx="60" cy="60" r="54" stroke="rgba(0,210,255,0.15)" stroke-width="1"/>
+                    <circle cx="60" cy="60" r="54" stroke="url(#g1)" stroke-width="1.5"
+                            stroke-dasharray="60 280" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#00d2ff"/>
+                            <stop offset="100%" stop-color="#ff3355"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="start-logo-icon">🚗</div>
+            </div>
+
+            <div class="start-title">Antigravity OS</div>
+            <div class="start-sub">Advanced Driver Assistance System — v2.0</div>
+
+            <button id="btn-start-engine" class="start-btn" disabled>
+                ⏻ &nbsp; Initializing...
+            </button>
+
+            <div class="gear-row" id="gear-row">
+                <button class="gear-btn park" id="btn-park" onclick="window.ctrl.park()">P</button>
+                <button class="gear-btn drive" id="btn-drive" onclick="window.ctrl.drive()">D — Drive</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ OFFLINE OVERLAY ══════════════════════════════════════════ -->
+    <div id="offline-overlay">
+        <div class="spinner"></div>
+        <div class="offline-msg">Reconnecting to Vehicle</div>
+        <div class="offline-sub" id="reconnect-countdown">Attempting in 3s...</div>
+    </div>
+
+    <!-- ═══ MAIN HUD ══════════════════════════════════════════════════ -->
+    <div id="ui-layer">
+
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="brand">
+                <span class="brand-name">Antigravity</span>
+                <span class="brand-sub">// ADAS</span>
+            </div>
+
+            <div class="info-ticker">
+                <div class="ticker-item">
+                    <span class="label">Tick</span>
+                    <span class="value" id="tick-val">--</span>
+                </div>
+                <div class="ticker-item">
+                    <span class="label">Mode</span>
+                    <span class="value" id="sim-state-val">OFF</span>
+                </div>
+                <div class="ticker-item">
+                    <span class="label">Objects</span>
+                    <span class="value" id="obj-count-val">--</span>
+                </div>
+            </div>
+
+            <div class="status-cluster">
+                <div class="time-display" id="clock-display">--:--:--</div>
+                <div class="conn-badge disconnected" id="conn-badge">
+                    <div class="conn-dot"></div>
+                    <span id="conn-text">CONNECTING</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALERT BANNER -->
+        <div class="alert-banner-wrap">
+            <div class="alert-banner info" id="alert-banner">SYSTEM ACTIVE</div>
+        </div>
+
+        <!-- COCKPIT BAR -->
+        <div class="cockpit">
+
+            <!-- LEFT DIAL: SPEED -->
+            <div class="dial-panel">
+                <div class="dial-wrap">
+                    <div class="dial-bg"></div>
+                    <svg class="dial-svg" viewBox="0 0 200 200">
+                        <!-- 270° arc track -->
+                        <circle class="dial-track" cx="100" cy="100" r="85"
+                                stroke-dasharray="537" stroke-dashoffset="0"/>
+                        <!-- progress arc (color: white/red depending on braking) -->
+                        <circle id="speed-arc" class="dial-arc" cx="100" cy="100" r="85"
+                                stroke="#f0f4ff"
+                                style="filter: drop-shadow(0 0 6px rgba(240,244,255,0.5))"/>
+                    </svg>
+                    <div class="dial-inner">
+                        <div class="dial-number" id="val-speed">0</div>
+                        <div class="dial-unit">KM/H</div>
+                    </div>
+                    <div class="dial-label" id="val-gear" style="position:absolute;bottom:26px;left:50%;transform:translateX(-50%); color: var(--text-3); font-size:0.65rem; letter-spacing:2px;">STANDBY</div>
+                </div>
+                <div class="dial-sub">
+                    <div class="sub-item">
+                        <div class="sub-bar-wrap"><div class="sub-bar throttle" id="bar-throttle"></div></div>
+                        <div class="sub-label">Throttle</div>
+                    </div>
+                    <div class="sub-item">
+                        <div class="sub-bar-wrap"><div class="sub-bar brake" id="bar-brake"></div></div>
+                        <div class="sub-label">Brake</div>
+                    </div>
+                    <div class="sub-item">
+                        <div class="sub-bar-wrap"><div class="sub-bar steer" id="bar-steer"></div></div>
+                        <div class="sub-label">Steer</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER: ADAS -->
+            <div class="adas-panel">
+                <div class="adas-radar" id="adas-radar">
+
+                    <!-- Lane lines -->
+                    <div class="radar-lane l1"></div>
+                    <div class="radar-lane l2"></div>
+                    <div class="radar-lane dash c"></div>
+
+                    <!-- Pedestrian warning -->
+                    <div class="ped-warn" id="ped-warn">!</div>
+
+                    <!-- Speed limit -->
+                    <div class="speed-limit-sign" id="speed-sign">50</div>
+
+                    <!-- Turn signals -->
+                    <div class="turn-signals">
+                        <div class="ts-arrow left" id="ts-left"></div>
+                        <div class="ts-arrow right" id="ts-right"></div>
+                    </div>
+
+                    <!-- Lead vehicle -->
+                    <div class="radar-lead" id="radar-lead">
+                        <svg width="28" height="50" viewBox="0 0 28 50">
+                            <rect x="3" y="8" width="22" height="36" rx="4" fill="rgba(255,51,85,0.6)" stroke="#ff3355" stroke-width="1"/>
+                            <rect x="5" y="40" width="7" height="4" rx="1" fill="#ff3355"/>
+                            <rect x="16" y="40" width="7" height="4" rx="1" fill="#ff3355"/>
+                            <rect x="4" y="8" width="8" height="6" rx="2" fill="rgba(255,255,255,0.15)"/>
+                            <rect x="16" y="8" width="8" height="6" rx="2" fill="rgba(255,255,255,0.15)"/>
+                        </svg>
+                    </div>
+
+                    <!-- Distance tag -->
+                    <div class="radar-dist-tag" id="radar-dist">-- m</div>
+
+                    <!-- Ego vehicle -->
+                    <div class="radar-ego">
+                        <svg width="32" height="56" viewBox="0 0 32 56">
+                            <rect x="2" y="8" width="28" height="42" rx="5" fill="rgba(0,210,255,0.25)" stroke="#00d2ff" stroke-width="1.5"/>
+                            <rect x="6" y="8" width="8" height="8" rx="2" fill="rgba(255,255,255,0.2)"/>
+                            <rect x="18" y="8" width="8" height="8" rx="2" fill="rgba(255,255,255,0.2)"/>
+                            <rect x="4" y="46" width="9" height="5" rx="1" fill="#fff" opacity="0.9"/>
+                            <rect x="19" y="46" width="9" height="5" rx="1" fill="#fff" opacity="0.9"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- ADAS State chips -->
+                <div class="adas-chips">
+                    <div class="adas-chip" id="chip-acc">ACC</div>
+                    <div class="adas-chip" id="chip-lka">LKA</div>
+                    <div class="adas-chip" id="chip-tja">TJA</div>
+                    <div class="adas-chip" id="chip-emb">E-BRAKE</div>
+                </div>
+            </div>
+
+            <!-- RIGHT DIAL: TARGET SPEED -->
+            <div class="dial-panel">
+                <div class="dial-wrap">
+                    <div class="dial-bg"></div>
+                    <svg class="dial-svg" viewBox="0 0 200 200">
+                        <circle class="dial-track" cx="100" cy="100" r="85"
+                                stroke-dasharray="537" stroke-dashoffset="0"/>
+                        <circle id="target-arc" class="dial-arc" cx="100" cy="100" r="85"
+                                stroke="#00d2ff"
+                                style="filter: drop-shadow(0 0 6px rgba(0,210,255,0.5))"/>
+                    </svg>
+                    <div class="dial-inner">
+                        <div class="dial-number" id="val-target" style="color: var(--cyan);">0</div>
+                        <div class="dial-unit" style="color: var(--cyan);">TARGET</div>
+                    </div>
+                    <div style="position:absolute;bottom:26px;left:50%;transform:translateX(-50%); color: var(--text-3); font-size:0.65rem; letter-spacing:2px;" id="val-rule">WAITING</div>
+                </div>
+
+                <!-- Right panel info -->
+                <div class="right-panel">
+                    <div class="info-card">
+                        <div class="info-card-title">Telemetry</div>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-label">Position X</div>
+                                <div class="stat-value cyan" id="stat-x">--</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Position Y</div>
+                                <div class="stat-value cyan" id="stat-y">--</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Heading</div>
+                                <div class="stat-value" id="stat-yaw">--°</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Decision</div>
+                                <div class="stat-value green" id="stat-decision">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-title">Event Log</div>
+                        <div class="event-log" id="event-log"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ═══ BOOTSTRAP MODULAR FRONTEND ══════════════════════════════ -->
+    <script type="module" src="/static/src/main.js"></script>
+
+    <!-- Clock update (non-ADAS) -->
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const t = now.toTimeString().slice(0, 8);
+            const el = document.getElementById('clock-display');
+            if (el) el.textContent = t;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>

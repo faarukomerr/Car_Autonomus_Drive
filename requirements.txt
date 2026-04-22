@@ -1,0 +1,18 @@
+# ─── Dependencies for Database-Driven Simulation ──────────────────────────────────────
+
+# Core
+numpy>=1.24
+opencv-python>=4.8
+structlog>=23.1
+
+# Database
+psycopg2-binary>=2.9.9
+SQLAlchemy>=2.0.29
+
+# Dashboard / Simulation Backend
+fastapi>=0.100
+uvicorn[standard]>=0.23
+websockets>=11.0
+
+# Testing
+pytest>=7.0
